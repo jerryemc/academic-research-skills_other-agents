@@ -255,3 +255,17 @@ def test_antigravity_manifest_copy_failure_rolls_back(repo: Path, upstream: Path
 
     assert target_state(repo) == before
     assert ag_path.read_bytes() == before_ag
+
+
+def test_upstream_build_metadata_is_extended_not_duplicated(repo: Path, upstream: Path):
+    # Semver allows a single "+build" section; ARS-Codex now ships "x.y.z+codex.N".
+    manifest = upstream / "plugins/ars-codex/.codex-plugin/plugin.json"
+    manifest.write_text('{"name":"ars-codex","version":"3.24.5+codex.1"}\n', encoding="utf-8")
+    commit_upstream(upstream)
+
+    syncer.sync_upstream(repo, upstream)
+
+    version = json.loads((repo / "kimi.plugin.json").read_text(encoding="utf-8"))["version"]
+    assert version.startswith("3.24.5+codex.1.kimi.")
+    assert version.count("+") == 1
+    assert len(version.rsplit(".", 1)[-1]) == 8

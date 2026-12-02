@@ -90,7 +90,9 @@ def sync_upstream(repo_root: Path, upstream_repo: Path) -> dict:
         shutil.copy2(upstream_repo / "README.md", staging / "README.upstream.md")
         target_manifest = json.loads((repo_root / "kimi.plugin.json").read_text(encoding="utf-8"))
         date_suffix = datetime.now(timezone.utc).strftime("%Y%m%d")
-        target_manifest["version"] = f"{source_version}+kimi.{date_suffix}"
+        # Semver permits one "+build" section: extend upstream's (e.g. "+codex.1") rather than add a second.
+        build_sep = "." if "+" in source_version else "+"
+        target_manifest["version"] = f"{source_version}{build_sep}kimi.{date_suffix}"
         (staging / "kimi.plugin.json").write_text(
             json.dumps(target_manifest, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
